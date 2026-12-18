@@ -511,11 +511,15 @@ tab.document.body.appendChild(frame);</pre>
   function normalizeUrl(raw) {
     raw = (raw || "").trim();
     if (!raw) return null;
-    if (!/^[a-z][a-z0-9+.\-]*:/i.test(raw)) raw = "https://" + raw;
+    // "name:" counts as a scheme only when a digit doesn't follow, so "example.com:8080" is a host and port.
+    if (!/^[a-z][a-z0-9+.\-]*:(?!\d)/i.test(raw)) {
+      // Local dev servers rarely speak https, so default those to http.
+      raw = (/^(localhost|127(\.\d+){3}|\[::1\])([:\/?#]|$)/i.test(raw) ? "http://" : "https://") + raw;
+    }
     var u;
     try { u = new URL(raw); } catch (e) { return null; }
     if (u.protocol !== "http:" && u.protocol !== "https:") return null;
-    if (!u.hostname || u.hostname.indexOf(".") === -1 && u.hostname !== "localhost") return null;
+    if (!u.hostname || u.hostname.indexOf(".") === -1 && u.hostname !== "localhost" && u.hostname.charAt(0) !== "[") return null;
     return u.href;
   }
 
