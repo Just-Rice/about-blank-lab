@@ -5,531 +5,571 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About:Blank Lab</title>
 <meta name="description" content="A hands-on explainer for about:blank tabs, with a launcher to open any link inside one.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='5' y='3' width='22' height='26' rx='3' fill='white' stroke='%236b7cff' stroke-width='2.5'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M5 3h22v14L17 29H5z' fill='white' stroke='%230000ee' stroke-width='2.5'/><path d='M27 17c-4 1-8 2-10 1 1 4 1 8 0 11z' fill='%230000ee'/></svg>">
+<link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+  // Before first paint: pick the saved theme, and let CSS show one view at a time.
+  // Without JavaScript, every section simply shows in order.
+  (function (root) {
+    root.classList.add("js");
+    root.setAttribute("data-view", "home");
+    try { var t = localStorage.getItem("aboutBlankLab.theme"); if (t) root.setAttribute("data-theme", t); } catch (e) {}
+  })(document.documentElement);
+</script>
 <style>
+  @font-face {
+    font-family: "Geist"; src: url("fonts/geist.woff2") format("woff2");
+    font-weight: 100 900; font-display: swap;
+  }
+
+  /* Design language: plain page, one typeface, one accent. The accent is the blue
+     browsers give an unstyled link, in light and dark. A struck-out name = refuses framing. */
   :root {
-    --bg: #f6f7fb;
-    --surface: #ffffff;
-    --surface-2: #eef0f7;
-    --text: #1b1e2b;
-    --muted: #5d6275;
-    --border: #dcdfea;
-    --input-border: #858b9f;
-    --accent: #4f5fe8;
-    --accent-ink: #ffffff;
-    --good: #17793f;
-    --bad: #c23a3a;
-    --warn: #8f5a00;
-    --code-bg: #eef0f7;
-    --shadow: 0 1px 2px rgba(20, 24, 40, .06), 0 4px 16px rgba(20, 24, 40, .06);
+    color-scheme: light;
+    --bg: #ffffff;
+    --ink: #111111;
+    --soft: #444444;
+    --muted: #666666;
+    --hair: #d9d9d9;
+    --link: #0000ee;
+    --on-link: #ffffff;
+    --curl-edge: #a4a8b2; --curl-1: #b9bcc4; --curl-2: #e3e5ea; --curl-3: #ffffff; --curl-4: #d5d8df;
+    --gutter: clamp(20px, 5vw, 64px);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #11131a;
-      --surface: #191c26;
-      --surface-2: #222634;
-      --text: #e7e9f2;
-      --muted: #9aa0b6;
-      --border: #2e3345;
-      --input-border: #686f88;
-      --accent: #8391ff;
-      --accent-ink: #0e1020;
-      --good: #53c98a;
-      --bad: #f07b7b;
-      --warn: #e2ad4f;
-      --code-bg: #232737;
-      --shadow: none;
+      color-scheme: dark;
+      --bg: #121212; --ink: #f2f2f2; --soft: #c9c9c9; --muted: #a0a0a0; --hair: #3a3a3a;
+      --link: #9e9eff; --on-link: #121212;
+      --curl-edge: #6c6c72; --curl-1: #1a1a1c; --curl-2: #3a3a3e; --curl-3: #58585e; --curl-4: #2c2c30;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #11131a;
-    --surface: #191c26;
-    --surface-2: #222634;
-    --text: #e7e9f2;
-    --muted: #9aa0b6;
-    --border: #2e3345;
-    --input-border: #686f88;
-    --accent: #8391ff;
-    --accent-ink: #0e1020;
-    --good: #53c98a;
-    --bad: #f07b7b;
-    --warn: #e2ad4f;
-    --code-bg: #232737;
-    --shadow: none;
+    color-scheme: dark;
+    --bg: #121212; --ink: #f2f2f2; --soft: #c9c9c9; --muted: #a0a0a0; --hair: #3a3a3a;
+    --link: #9e9eff; --on-link: #121212;
+    --curl-edge: #6c6c72; --curl-1: #1a1a1c; --curl-2: #3a3a3e; --curl-3: #58585e; --curl-4: #2c2c30;
   }
 
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; min-width: 0; }
   html { -webkit-text-size-adjust: 100%; }
   body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    margin: 0; min-height: 100vh; min-height: 100dvh;
+    display: flex; flex-direction: column;
+    background: var(--bg); color: var(--ink);
+    font: 17px/1.5 Geist, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow-x: clip;
   }
-  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 16px 80px; }
-  header h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.15; margin: 0 0 8px; letter-spacing: -.01em; }
-  header p { color: var(--muted); margin: 0; font-size: 1.05rem; }
-  h2 { font-size: 1.35rem; margin: 48px 0 12px; }
-  h3 { font-size: 1.05rem; margin: 22px 0 6px; }
-  p, li { max-width: 70ch; }
-  a { color: var(--accent); }
-  code {
-    font: .9em ui-monospace, SFMono-Regular, Menlo, monospace;
-    background: var(--code-bg);
-    padding: .1em .35em;
-    border-radius: 4px;
-    overflow-wrap: anywhere;
-  }
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 20px;
-    box-shadow: var(--shadow);
-  }
-  .muted { color: var(--muted); }
-  .small { font-size: .9rem; }
-
-  /* ---------- Launcher ---------- */
-  .launcher { margin-top: 28px; }
-  .launcher label.big { display: block; font-weight: 600; margin-bottom: 8px; }
-  .url-row { display: flex; gap: 8px; flex-wrap: wrap; }
-  input[type="text"], input[type="url"] {
-    flex: 1 1 260px;
-    min-width: 0;
-    font: inherit;
-    color: var(--text);
-    background: var(--bg);
-    border: 1px solid var(--input-border);
-    border-radius: 10px;
-    padding: 10px 12px;
-  }
-  input:focus-visible, button:focus-visible, select:focus-visible,
-  a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  h1, h2, h3, p, ol, ul, dl, dd, fieldset { margin: 0; padding: 0; }
+  h1, h2, h3 { font-weight: 500; text-wrap: balance; }
+  h1:focus { outline: none; }
+  a { color: var(--link); text-underline-offset: 3px; }
+  code { font: inherit; font-weight: 500; overflow-wrap: anywhere; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible { outline: 3px solid var(--link); outline-offset: 4px; }
   .sr-only {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
   }
-  button {
-    font: inherit;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--surface-2);
-    color: var(--text);
-    padding: 10px 14px;
-    cursor: pointer;
+  .text-btn { min-height: 44px; border: 0; background: none; padding: 0; }
+  .solid {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 58px; padding: 0 36px;
+    border: 0; border-radius: 0; background: var(--link); color: var(--on-link);
+    font-size: 20px; font-weight: 500; text-decoration: none;
   }
-  button:hover { border-color: var(--accent); }
-  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
-  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
-  .chip {
-    font-size: .85rem;
-    padding: 4px 10px;
-    border-radius: 999px;
+  .solid:hover { background: var(--ink); color: var(--bg); }
+  .act { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+  .act:hover { color: var(--ink); }
+  .plain { display: inline-flex; align-items: center; min-height: 44px; }
+
+  /* ---------- Header ---------- */
+  .top {
+    position: relative; z-index: 1; padding: 20px var(--gutter) 0;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 32px; font-size: 16px;
   }
-  .chip .dot { display: inline-block; margin-right: 5px; font-weight: 700; }
-  .dot.ok { color: var(--good); }
-  .dot.no { color: var(--bad); }
-  .dot.ok::before { content: "\2713"; }
-  .dot.no::before { content: "\2715"; }
-
-  .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 18px; }
-  .mode {
-    display: block;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 12px;
-    cursor: pointer;
-    background: var(--bg);
-  }
-  .mode:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-  .mode input { margin: 0 6px 0 0; accent-color: var(--accent); }
-  .mode b { font-size: .95rem; }
-  .mode span { display: block; color: var(--muted); font-size: .85rem; margin-top: 2px; }
-
-  .options { display: flex; flex-wrap: wrap; gap: 14px 22px; margin-top: 16px; align-items: center; }
-  .options label { display: flex; align-items: center; gap: 8px; font-size: .95rem; }
-  .options input[type="text"] { flex: 0 1 200px; padding: 6px 10px; }
-  .options input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
-
-  .status { margin-top: 14px; min-height: 1.5em; font-size: .95rem; }
-  .status.ok { color: var(--good); }
-  .status.bad { color: var(--bad); }
-  .status.warn { color: var(--warn); }
-
-  .recent { margin-top: 16px; }
-  .recent ul { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 4px; }
-  .recent li { display: flex; gap: 8px; align-items: center; max-width: none; }
-  .recent li button.link {
-    background: none; border: none; padding: 2px 0; color: var(--accent); text-align: left;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0;
-  }
-  .recent li button.x { padding: 0 8px; font-size: .8rem; }
-
-  /* ---------- Diagram ---------- */
-  .diagram { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; margin: 18px 0 8px; }
-  .box {
-    flex: 1 1 180px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--surface);
-    padding: 12px;
-    font-size: .9rem;
-  }
-  .box .bar {
-    font: .875rem ui-monospace, Menlo, monospace;
-    background: var(--surface-2);
-    border-radius: 6px;
-    padding: 4px 8px;
-    margin-bottom: 8px;
-    overflow-wrap: anywhere;
-  }
-  .box.nested { border-style: dashed; border-color: var(--accent); }
-  .arrow { align-self: center; color: var(--muted); font-size: 1.3rem; }
-  @media (max-width: 620px) { .arrow { transform: rotate(90deg); width: 100%; text-align: center; } }
-
-  /* ---------- Truth table ---------- */
-  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
-  th, td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--border); }
-  th { font-size: .85rem; color: var(--muted); font-weight: 600; }
-  td:first-child { font-weight: 600; width: 32%; }
-  .yes { color: var(--good); font-weight: 600; }
-  .no { color: var(--bad); font-weight: 600; }
-  .meh { color: var(--warn); font-weight: 600; }
-  .table-scroll { overflow-x: auto; }
-
-  /* ---------- Inspector ---------- */
-  .inspect-out {
-    margin-top: 12px;
-    font: .85rem/1.5 ui-monospace, Menlo, monospace;
-    background: var(--code-bg);
-    border-radius: 10px;
-    padding: 12px;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    display: none;
-  }
-  .inspect-out.show { display: block; }
-
-  details { border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; background: var(--surface); margin-top: 10px; }
-  details summary { cursor: pointer; font-weight: 600; }
-  details[open] summary { margin-bottom: 6px; }
-  pre.code {
-    font: .85rem/1.5 ui-monospace, Menlo, monospace;
-    background: var(--code-bg);
-    border-radius: 10px;
-    padding: 12px;
-    overflow-x: auto;
-  }
-
-  .theme-toggle { position: fixed; top: 12px; right: 12px; padding: 6px 10px; font-size: .85rem; }
-  /* Phones: scroll away with the header instead of floating over the text. */
+  .top a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
+  .top a:hover, .top a[aria-current] { text-decoration: underline; }
+  .top .name { font-weight: 600; margin-right: auto; }
+  .top nav { display: flex; flex-wrap: wrap; gap: 0 28px; }
+  .top .text-btn { color: var(--muted); }
   @media (max-width: 620px) {
-    .theme-toggle { position: absolute; }
+    .top { padding-top: 8px; }
+    .top nav { order: 1; width: 100%; font-size: 15px; justify-content: space-between; gap: 0 12px; }
   }
-  /* Narrow phones: keep the title clear of the theme button. */
-  @media (max-width: 379px) { header h1 { padding-right: 96px; } }
-  footer { margin-top: 56px; color: var(--muted); font-size: .85rem; }
 
-  /* Touch screens: give small controls a finger-sized (44px) hit area. Mouse layouts are unchanged. */
-  @media (pointer: coarse) {
-    .chip, .theme-toggle, #clearRecent, .recent li button { min-height: 44px; }
-    .recent li button.x { min-width: 44px; }
-    .options label, .options input[type="text"] { min-height: 44px; }
-    .options input[type="checkbox"] { width: 20px; height: 20px; }
-    details summary { padding: 10px 0; }
+  .view { padding: 0 var(--gutter); }
+  .js .view { display: none; flex: 1; }
+  .js[data-view="home"] #home, .js[data-view="launched"] #launched, .js[data-view="stopped"] #stopped,
+  .js[data-view="how"] #how, .js[data-view="sites"] #sites, .js[data-view="inside"] #inside { display: flex; flex-direction: column; }
+
+  /* ---------- Launcher ---------- */
+  #home { justify-content: space-between; gap: 28px; padding-top: 28px; padding-bottom: 24px; }
+  #home h1 { font-size: 20px; margin-bottom: 24px; }
+  #home form { margin: auto 0; }
+  .cap { display: block; font-size: 16px; color: var(--muted); }
+  /* Both lines keep one height however far the type shrinks, so nothing below them jumps. */
+  .line {
+    display: block; width: 100%; height: calc(var(--line-max, 104px) * 1.22); line-height: calc(var(--line-max, 104px) * 1.22);
+    font-size: var(--line-max, 104px); font-weight: 500; letter-spacing: -.045em; white-space: nowrap;
   }
+  input.line { border: 0; border-radius: 0; padding: 0; margin: 0 0 16px; background: none; color: var(--link); caret-color: var(--ink); }
+  input.line:focus-visible { outline: none; box-shadow: 0 3px 0 var(--link); }
+  input.line::placeholder { color: var(--muted); opacity: .55; }
+  #bar { overflow: hidden; text-overflow: ellipsis; }
+
+  .go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; margin-top: 24px; }
+  .modes { border: 0; display: flex; flex-wrap: wrap; gap: 0 24px; }
+  .modes label { position: relative; display: inline-flex; align-items: center; min-height: 44px; font-size: 18px; color: var(--muted); cursor: pointer; }
+  .modes input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .modes label:has(:checked) { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+  .modes label:hover { color: var(--ink); }
+  .modes label:has(:focus-visible) { outline: 3px solid var(--link); outline-offset: 4px; }
+  .options { margin-left: auto; font-size: 18px; }
+  .options[open] { width: 100%; }
+  @media (max-width: 620px) { .options { margin-left: 0; } }
+  .options summary { display: flex; align-items: center; min-height: 44px; color: var(--muted); cursor: pointer; list-style: none; text-decoration: underline; text-decoration-color: var(--hair); text-underline-offset: 5px; }
+  .options summary::-webkit-details-marker { display: none; }
+  .options summary:hover { color: var(--ink); }
+  .options > div { display: flex; flex-wrap: wrap; gap: 4px 36px; align-items: center; font-size: 17px; }
+  .options label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  .options input[type="text"] { width: 220px; height: 44px; padding: 0; border: 0; border-bottom: 1px solid var(--muted); border-radius: 0; background: none; }
+  .options input[type="text"]::placeholder { color: var(--muted); opacity: 1; }
+  .options input[type="checkbox"] { flex: none; accent-color: var(--link); width: 20px; height: 20px; margin: 0; }
+  .note, .status { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-top: 12px; color: var(--muted); }
+  .status { color: var(--ink); font-weight: 500; }
+
+  .lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 20px 56px; border-top: 1px solid var(--ink); padding-top: 16px; font-size: 16px; }
+  @media (min-width: 1100px) { .lists { grid-template-columns: 2fr 1.3fr 1.3fr; } }
+  .lists h2 { font-size: 16px; font-weight: 600; display: flex; justify-content: space-between; gap: 16px; align-items: center; min-height: 32px; }
+  .lists .set { display: flex; flex-wrap: wrap; gap: 0 18px; }
+  .lists .set .text-btn { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+  .lists .no .text-btn { color: var(--muted); text-decoration: line-through; }
+  .lists .set .text-btn:hover { color: var(--ink); }
+  .recent ul { list-style: none; }
+  .recent p { color: var(--muted); padding-top: 10px; }
+  .recent li { display: flex; gap: 8px; align-items: center; }
+  .recent .text-btn.link { flex: 1; color: var(--link); text-decoration: underline; text-underline-offset: 3px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .recent .text-btn.x { width: 44px; color: var(--muted); }
+  .recent h2 .text-btn { min-height: 44px; margin: -6px 0; font-weight: 400; color: var(--muted); text-decoration: underline; }
+
+  /* ---------- After launch ---------- */
+  #launched { position: relative; padding-top: 48px; padding-bottom: 40px; gap: 24px; align-items: flex-start; }
+  #launched > :not(.peel) { position: relative; }
+  #launched h1 { font-size: clamp(56px, 10vw, 128px); line-height: 1; letter-spacing: -.055em; overflow-wrap: anywhere; }
+  .lead { max-width: 17em; font-size: 28px; line-height: 1.25; letter-spacing: -.02em; font-weight: 500; }
+  .lead b { font-weight: 500; color: var(--link); display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+  #launched p:not(.lead) { max-width: 25em; color: var(--soft); }
+  .tab-state { width: 100%; max-width: 425px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 10px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; font-weight: 500; }
+  .acts { display: flex; flex-wrap: wrap; gap: 0 28px; }
+  .peel { position: absolute; right: 0; bottom: 0; width: 100%; height: calc(100% + 64px); pointer-events: none; }
+  @media (max-width: 960px) {
+    #launched { padding-bottom: 0; padding-top: 32px; }
+    .peel { position: static; order: 9; width: calc(100% + 2 * var(--gutter)); height: auto; aspect-ratio: 1280 / 800; margin: auto calc(-1 * var(--gutter)) 0; }
+  }
+
+  /* ---------- A site says no ---------- */
+  #stopped { justify-content: center; gap: 24px; padding-top: 32px; padding-bottom: 48px; }
+  #stopped .was { font-size: clamp(30px, 6vw, 56px); line-height: 1.2; letter-spacing: -.04em; font-weight: 500; color: var(--muted); text-decoration: line-through; text-decoration-color: var(--ink); text-decoration-thickness: 3px; overflow-wrap: anywhere; }
+  #stopped h1 { font-size: clamp(64px, 12vw, 160px); line-height: .95; letter-spacing: -.055em; margin-top: 16px; }
+  #stopped p { max-width: 30em; font-size: 19px; }
+  #stopped .acts { align-items: center; margin-top: 16px; }
+  #stopped .plain, #stopped .act { font-size: 19px; }
+
+  /* ---------- Reading pages ---------- */
+  .read { padding-top: 48px; padding-bottom: 96px; gap: 64px; }
+  .read h1 { font-size: clamp(48px, 9vw, 112px); line-height: 1; letter-spacing: -.055em; }
+  .part { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px 64px; border-top: 1px solid var(--ink); padding-top: 20px; }
+  .part h2 { font-size: 28px; line-height: 1.15; letter-spacing: -.025em; }
+  .part .body { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
+  .part .body > p, .part li { max-width: 36em; }
+  .part ol, .part ul { padding-left: 1.3em; display: grid; gap: 8px; }
+  .part h3 { font-size: 19px; margin-top: 12px; }
+  @media (max-width: 760px) { .part { grid-template-columns: minmax(0, 1fr); } .read { gap: 48px; } }
+  .rows > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 2px 32px; padding: 14px 0; border-top: 1px solid var(--hair); }
+  .rows > div:first-child { border-top: 0; padding-top: 0; }
+  .rows dt { font-weight: 500; }
+  .rows dd { color: var(--soft); overflow-wrap: break-word; }
+  .rows dd b { display: block; font-weight: 600; color: var(--ink); }
+  .rows s { color: var(--muted); }
+  @media (max-width: 560px) { .rows > div { grid-template-columns: minmax(0, 1fr); } }
+  pre { margin: 0; padding: 20px; overflow-x: auto; border: 1px solid var(--ink); font: 15px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  .nest { border: 1px solid var(--ink); }
+  .nest > .addr { padding: 8px 14px; border-bottom: 1px solid var(--ink); font-weight: 500; overflow-wrap: anywhere; }
+  .nest > .in { padding: 14px; display: grid; gap: 12px; }
+  .nest .nest { border-color: var(--link); }
+  .nest .nest > .addr { border-color: var(--link); color: var(--link); }
+  .nests { display: grid; gap: 14px; }
+
+  footer { padding: 20px var(--gutter) 28px; color: var(--muted); font-size: 14px; }
+  .js[data-view="home"] footer, .js[data-view="launched"] footer { display: none; }
 </style>
 </head>
 <body>
-<button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch light or dark theme">◐ Theme</button>
+<header class="top">
+  <a class="name" href="#home">About:Blank Lab</a>
+  <nav aria-label="Pages">
+    <a href="#how">How it works</a>
+    <a href="#sites">Which sites open</a>
+    <a href="#inside">Look inside a tab</a>
+  </nav>
+  <button class="text-btn" id="themeToggle" type="button">Dark</button>
+</header>
 
-<div class="wrap">
-  <header>
-    <h1>About:Blank Lab</h1>
-    <p>What an <code>about:blank</code> tab really is, why a website can fill one with another site, and a launcher to try it yourself.</p>
-  </header>
+<main style="display: contents">
 
-  <!-- ================= LAUNCHER ================= -->
-  <section class="card launcher" aria-labelledby="launch-h">
-    <label class="big" id="launch-h" for="url">Put in a link</label>
-    <form class="url-row" id="launchForm" autocomplete="off">
-      <input type="text" id="url" inputmode="url" placeholder="example.com or https://…" spellcheck="false">
-      <button class="primary" type="submit">Launch</button>
-    </form>
+<!-- ================= LAUNCHER ================= -->
+<section class="view" id="home" aria-labelledby="home-h">
+  <form id="launchForm" autocomplete="off">
+    <h1 id="home-h" tabindex="-1">Put in a link. See what the address bar says.</h1>
+    <label class="cap" for="url">Where you'll be</label>
+    <input class="line" type="text" id="url" inputmode="url" placeholder="example.com" spellcheck="false" autocapitalize="off" autocorrect="off">
+    <span class="cap" id="barCap">What the bar will say</span>
+    <output class="line" id="bar" for="url" aria-labelledby="barCap">about:blank</output>
 
-    <div class="presets" aria-label="Your GitHub Pages sites">
-      <span class="muted small">Your sites:</span>
-      <button class="chip" type="button" data-url="https://just-rice.github.io/megabonk/"><span class="dot ok" aria-hidden="true"></span>MEGABONK<span class="sr-only"> (allows framing)</span></button>
-      <button class="chip" type="button" data-url="https://just-rice.github.io/test-prep/"><span class="dot ok" aria-hidden="true"></span>Test Prep<span class="sr-only"> (allows framing)</span></button>
-      <button class="chip" type="button" data-url="https://just-rice.github.io/gamehub/"><span class="dot ok" aria-hidden="true"></span>GameHub<span class="sr-only"> (allows framing)</span></button>
-      <button class="chip" type="button" data-url="https://just-rice.github.io/subtrackr/"><span class="dot ok" aria-hidden="true"></span>Subtrackr<span class="sr-only"> (allows framing)</span></button>
-      <button class="chip" type="button" data-url="https://just-rice.github.io/food-is-medicine/"><span class="dot ok" aria-hidden="true"></span>Food is Medicine<span class="sr-only"> (allows framing)</span></button>
+    <div class="go">
+      <button class="solid" type="submit">Launch</button>
+      <fieldset class="modes">
+        <legend class="sr-only">How to open it</legend>
+        <label><input type="radio" name="mode" value="blank" checked>Blank tab</label>
+        <label><input type="radio" name="mode" value="blob">Blob tab</label>
+        <label><input type="radio" name="mode" value="normal">Normal tab</label>
+      </fieldset>
+      <details class="options">
+        <summary>Tab title and options</summary>
+        <div>
+          <label>Tab title <input type="text" id="tabTitle" placeholder="None"></label>
+          <label><input type="checkbox" id="helperBar" checked>Show a small helper bar in the new tab</label>
+          <label><input type="checkbox" id="noEscape">Don't let the site take over the tab</label>
+          <a class="plain" href="#stay">What that last one does</a>
+        </div>
+      </details>
     </div>
-    <div class="presets" aria-label="Chess sites">
-      <span class="muted small">Chess:</span>
-      <button class="chip" type="button" data-url="https://www.chess.com/play/computer"><span class="dot no" aria-hidden="true"></span>chess.com<span class="sr-only"> (refuses framing)</span></button>
-      <button class="chip" type="button" data-url="https://lichess.org"><span class="dot no" aria-hidden="true"></span>lichess.org<span class="sr-only"> (refuses framing)</span></button>
-      <button class="chip" type="button" data-url="https://lichess.org/training/frame"><span class="dot ok" aria-hidden="true"></span>lichess daily puzzle<span class="sr-only"> (allows framing)</span></button>
-      <button class="chip" type="button" data-url="https://lichess.org/tv/frame"><span class="dot ok" aria-hidden="true"></span>lichess TV<span class="sr-only"> (allows framing)</span></button>
-    </div>
-    <div class="presets" aria-label="Other sample sites">
-      <span class="muted small">Other:</span>
-      <button class="chip" type="button" data-url="https://example.com"><span class="dot ok" aria-hidden="true"></span>example.com<span class="sr-only"> (allows framing)</span></button>
-      <button class="chip" type="button" data-url="https://en.wikipedia.org/wiki/About_URI_scheme"><span class="dot ok" aria-hidden="true"></span>Wikipedia<span class="sr-only"> (allows framing)</span></button>
-      <button class="chip" type="button" data-url="https://www.google.com"><span class="dot no" aria-hidden="true"></span>google.com<span class="sr-only"> (refuses framing)</span></button>
-      <button class="chip" type="button" data-url="https://github.com"><span class="dot no" aria-hidden="true"></span>github.com<span class="sr-only"> (refuses framing)</span></button>
-    </div>
-    <p class="muted small" style="margin:6px 0 0">Sites marked ✓ let other pages show them inside a frame. Ones marked ✕ refuse, so you can see what a refusal looks like. <a href="#will-it-work">Which sites work, and why</a></p>
+    <p class="note" id="modeNote">Opens an empty tab, then puts the site inside it.</p>
+    <p class="status" id="statusRow" hidden><span id="status" role="status"></span> <button class="text-btn act" id="statusAct" type="button" hidden></button></p>
+  </form>
 
-    <fieldset style="border:0;padding:0;margin:0">
-      <legend class="sr-only">How to open it</legend>
-      <div class="modes">
-        <label class="mode">
-          <input type="radio" name="mode" value="blank" checked><b>about:blank + frame</b>
-          <span>The classic trick. Opens an empty tab, then places the site inside it.</span>
-        </label>
-        <label class="mode">
-          <input type="radio" name="mode" value="blob"><b>blob: page + frame</b>
-          <span>Same idea, but the tab gets a made-up <code>blob:</code> address instead.</span>
-        </label>
-        <label class="mode">
-          <input type="radio" name="mode" value="normal"><b>Normal new tab</b>
-          <span>Opens the site the ordinary way, for comparison.</span>
-        </label>
+  <div class="lists">
+    <div>
+      <h2>These open</h2>
+      <div class="set yes">
+        <button class="text-btn" type="button" data-url="https://just-rice.github.io/megabonk/">MEGABONK</button>
+        <button class="text-btn" type="button" data-url="https://just-rice.github.io/test-prep/">Test Prep</button>
+        <button class="text-btn" type="button" data-url="https://just-rice.github.io/gamehub/">GameHub</button>
+        <button class="text-btn" type="button" data-url="https://just-rice.github.io/subtrackr/">Subtrackr</button>
+        <button class="text-btn" type="button" data-url="https://just-rice.github.io/food-is-medicine/">Food is Medicine</button>
+        <button class="text-btn" type="button" data-url="https://lichess.org/training/frame">lichess daily puzzle</button>
+        <button class="text-btn" type="button" data-url="https://lichess.org/tv/frame">lichess TV</button>
+        <button class="text-btn" type="button" data-url="https://en.wikipedia.org/wiki/About_URI_scheme">Wikipedia</button>
+        <button class="text-btn" type="button" data-url="https://example.com">example.com</button>
       </div>
-    </fieldset>
-
-    <div class="options">
-      <label>Tab title <input type="text" id="tabTitle" placeholder="(leave empty for none)"></label>
-      <label><input type="checkbox" id="helperBar" checked> Show a small helper bar in the new tab</label>
-      <label title="Stops the site from replacing the whole tab with its real address"><input type="checkbox" id="noEscape"> Don't let the site take over the tab</label>
     </div>
-
-    <div class="status" id="status" role="status" aria-live="polite"></div>
-
-    <div class="recent" id="recentWrap" hidden>
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <b class="small">Recent links <span class="muted">(saved only in this browser)</span></b>
-        <button type="button" class="small" id="clearRecent" style="padding:4px 10px">Clear</button>
+    <div>
+      <h2>These refuse</h2>
+      <div class="set no">
+        <button class="text-btn" type="button" data-url="https://www.chess.com/play/computer">chess.com<span class="sr-only"> (refuses framing)</span></button>
+        <button class="text-btn" type="button" data-url="https://lichess.org">lichess.org<span class="sr-only"> (refuses framing)</span></button>
+        <button class="text-btn" type="button" data-url="https://www.google.com">google.com<span class="sr-only"> (refuses framing)</span></button>
+        <button class="text-btn" type="button" data-url="https://github.com">github.com<span class="sr-only"> (refuses framing)</span></button>
       </div>
+    </div>
+    <div class="recent">
+      <h2><span>Recent, kept only in this browser</span><button type="button" class="text-btn" id="clearRecent">Clear</button></h2>
+      <p id="recentNone">Nothing yet. Links you launch will wait for you here.</p>
       <ul id="recentList"></ul>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- ================= EXPLAINER ================= -->
-  <h2>What is about:blank?</h2>
-  <p>
-    Most addresses you type, like <code>https://wikipedia.org</code>, tell the browser to go fetch a page from a computer on the internet.
-    Addresses that start with <code>about:</code> are different: they are pages <b>built into the browser itself</b>. Nothing is downloaded.
-  </p>
-  <p>
-    <code>about:blank</code> is the simplest one: a completely empty white page. Browsers use it all the time behind the scenes, for example as the
-    placeholder a new tab or pop-up shows for a split second before its real page arrives.
-  </p>
+<!-- ================= AFTER LAUNCH ================= -->
+<section class="view" id="launched" aria-labelledby="launched-h">
+  <svg class="peel" id="peel" aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="xMaxYMax slice">
+    <defs>
+      <clipPath id="hole"><path id="holePath" d="M470 800L1280 170V800z"/></clipPath>
+      <linearGradient id="curl" gradientUnits="userSpaceOnUse" x1="905" y1="462" x2="790" y2="314">
+        <stop offset="0" stop-color="var(--curl-1)"/><stop offset=".22" stop-color="var(--curl-2)"/>
+        <stop offset=".55" stop-color="var(--curl-3)"/><stop offset="1" stop-color="var(--curl-4)"/>
+      </linearGradient>
+      <linearGradient id="shade" gradientUnits="userSpaceOnUse" x1="875" y1="485" x2="945" y2="575">
+        <stop offset="0" stop-opacity=".55"/><stop offset="1" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g clip-path="url(#hole)">
+      <g id="under"></g>
+      <path id="shadePath" d="M470 800L1280 170V340L700 800z" fill="url(#shade)"/>
+    </g>
+    <g id="flap">
+      <g id="cast" fill="none" stroke="#000" stroke-linejoin="round" stroke-opacity=".012"></g>
+      <path d="M470 800C610 690 730 530 812 290C970 286 1130 250 1280 170C1130 330 700 610 470 800z" fill="url(#curl)"/>
+      <path d="M470 800C610 690 730 530 812 290C970 286 1130 250 1280 170" fill="none" stroke="var(--curl-edge)" stroke-width="1.5"/>
+    </g>
+  </svg>
+  <h1 id="launched-h" tabindex="-1">about:blank</h1>
+  <p class="lead" id="leadText">After you launch, this page peels back to show what's really in the tab.</p>
+  <p id="whyText"></p>
+  <p id="seenText"></p>
+  <p id="stuckText"></p>
+  <div class="tab-state" id="tabState" hidden>
+    <span id="tabSays" role="status"></span>
+    <span class="acts"><button class="text-btn act" id="tabMain" type="button">Go to it</button><button class="text-btn act" id="tabClose" type="button">Close it</button></span>
+  </div>
+  <div class="acts">
+    <a class="plain" href="#home">Launch another</a>
+    <a class="plain" id="launchedNormal" href="#home" target="_blank" rel="noopener">Open it normally</a>
+    <a class="plain" href="#code">See the code</a>
+  </div>
+</section>
 
-  <h2>How the trick works</h2>
-  <p>
-    Here is the key idea. When a website opens a new blank tab, that blank tab <b>counts as belonging to the website that opened it</b>.
-    Browsers treat an empty page as a "child" of whoever created it, so the parent is allowed to reach in and write whatever it wants into it.
-    (The technical name for this is that <code>about:blank</code> <i>inherits the origin</i> of its opener; "origin" just means "which website a page belongs to".)
-  </p>
-  <p>So the launcher above does three things:</p>
-  <ol>
-    <li>Opens a new tab at <code>about:blank</code>. The address bar says <code>about:blank</code> and will keep saying it.</li>
-    <li>Reaches into that empty tab and adds a <b>frame</b>, which is a window-within-a-page, stretched to fill the whole tab.</li>
-    <li>Points the frame at the link you gave. The real site loads inside the frame.</li>
-  </ol>
-  <p>The address bar only ever describes the outer page, not frames inside it, so it keeps showing <code>about:blank</code> while you use the real site.</p>
+<!-- ================= SOMETHING SAID NO =================
+     One pattern for every dead end: what you wanted, what happened, why, and what to do next. -->
+<section class="view" id="stopped" aria-labelledby="stopped-h">
+  <div>
+    <span class="cap">Where you wanted to be</span>
+    <div class="was" id="stopHost">google.com</div>
+    <h1 id="stopped-h" tabindex="-1">Google said no.</h1>
+  </div>
+  <p id="stopWhy">It tells every browser not to show it inside another page.</p>
+  <div class="acts">
+    <button class="solid" id="stopRetry" type="button" hidden>Try again</button>
+    <a class="solid" id="stopNormal" href="https://www.google.com" target="_blank" rel="noopener">Open it normally</a>
+    <button class="text-btn act" id="stopTv" type="button" hidden>Open lichess TV instead</button>
+    <button class="text-btn act" id="stopForce" type="button" hidden>Try it anyway</button>
+    <a class="plain" href="#home">Pick another link</a>
+  </div>
+</section>
 
-  <div class="diagram" role="group" aria-label="Diagram: this page opens a blank tab, which holds a frame showing the real site">
-    <div class="box">
-      <div class="bar">just-rice.github.io/about-blank-lab</div>
-      <b>This page</b><br><span class="muted">You click Launch. It opens a tab and writes into it.</span>
+<!-- ================= HOW IT WORKS ================= -->
+<section class="view read" id="how" aria-labelledby="how-h">
+  <h1 id="how-h" tabindex="-1">How it works</h1>
+
+  <div class="part">
+    <h2>It's a page built into your browser</h2>
+    <div class="body">
+      <p>Most addresses, like <code>https://wikipedia.org</code>, tell the browser to fetch a page from a computer on the internet. Addresses that start with <code>about:</code> are different. They're already inside the browser, so nothing is downloaded.</p>
+      <p><code>about:blank</code> is the simplest one: a completely empty page. Browsers use it all the time, for example as the placeholder a new tab shows for a split second before its real page arrives.</p>
     </div>
-    <div class="arrow" aria-hidden="true">→</div>
-    <div class="box">
-      <div class="bar">about:blank</div>
-      <b>The blank tab</b><br><span class="muted">Belongs to this page, so this page can fill it.</span>
-      <div class="box nested" style="margin-top:10px">
-        <div class="bar">frame → example.com</div>
-        <b>The real site</b><br><span class="muted">Loads inside a full-size frame.</span>
+  </div>
+
+  <div class="part">
+    <h2>A blank tab belongs to whoever opened it</h2>
+    <div class="body">
+      <p>When a website opens a blank tab, the browser treats that tab as the website's own. So the website may reach in and write whatever it likes. (The technical name is that <code>about:blank</code> <i>inherits the origin</i> of its opener. "Origin" just means which website a page belongs to.)</p>
+      <p>The launcher does three things with that:</p>
+      <ol>
+        <li>Opens a new tab at <code>about:blank</code>.</li>
+        <li>Adds a <b>frame</b>, a window within a page, stretched to fill the whole tab.</li>
+        <li>Points the frame at your link. The real site loads inside it.</li>
+      </ol>
+      <p>The address bar only describes the outer page, never the frames inside it. So it keeps saying <code>about:blank</code> while you use the real site.</p>
+      <div class="nests" role="group" aria-label="Diagram: this page opens a blank tab, which holds a frame showing the real site">
+        <div class="nest"><div class="addr">just-rice.github.io/about-blank-lab</div><div class="in">This page. You press Launch, and it opens a tab and writes into it.</div></div>
+        <div class="nest"><div class="addr">about:blank</div><div class="in">The blank tab. It belongs to this page, so this page can fill it.
+          <div class="nest"><div class="addr">lichess.org/tv/frame</div><div class="in">The real site, in a frame that covers the whole tab.</div></div></div></div>
       </div>
     </div>
   </div>
 
-  <details>
-    <summary>Show me the actual code</summary>
-    <p class="small muted">This is the heart of the launcher, trimmed down. It has to run from a click, or the browser's pop-up blocker stops it.</p>
-<pre class="code">// 1. Open an empty tab. We get back a handle to it.
+  <div class="part" id="code">
+    <h2>The code</h2>
+    <div class="body">
+      <p>This is the heart of the launcher, trimmed down. It has to run from a click, or the pop-up blocker stops it.</p>
+<pre tabindex="0" aria-label="Launcher code">// 1. Open an empty tab. We get back a handle to it.
 const tab = window.open("about:blank", "_blank");
 
-// 2. Because the blank tab belongs to us, we can write into it.
+// 2. The blank tab belongs to us, so we can write into it.
 const frame = tab.document.createElement("iframe");
-frame.style.cssText = "position:fixed; inset:0; width:100%; height:100%; border:0";
+frame.style.cssText =
+  "position:fixed; inset:0; width:100%; height:100%; border:0";
 
 // 3. Point the frame at the real site.
 frame.src = "https://example.com";
 tab.document.body.style.margin = "0";
 tab.document.body.appendChild(frame);</pre>
-  </details>
-
-  <h2>What it hides, and what it doesn't</h2>
-  <p>This is where people often get the wrong idea. The trick changes what the <b>browser window shows</b>. It does not change what actually travels over the internet.</p>
-  <div class="card table-scroll">
-    <table>
-      <thead><tr><th>Thing</th><th>Effect</th></tr></thead>
-      <tbody>
-        <tr><td>Address bar</td><td><span class="yes">Hidden.</span> It shows <code>about:blank</code> the whole time.</td></tr>
-        <tr><td>Tab title</td><td><span class="yes">Up to you.</span> The blank tab has no title unless this page gives it one (the "Tab title" box above).</td></tr>
-        <tr><td>Browser history</td><td><span class="meh">Mostly hidden.</span> The blank tab isn't saved as a visit, and pages loaded inside frames usually aren't listed in history the normal way. Browsers differ on the details, so treat this as "less visible", not "invisible".</td></tr>
-        <tr><td>The network (Wi-Fi owner, school or work filters, internet provider)</td><td><span class="no">Not hidden at all.</span> Your computer still connects to the real site directly, exactly as if you'd typed its address. Anything watching the network sees the same thing either way, and a network filter that blocks a site blocks it inside the frame too.</td></tr>
-        <tr><td>Browser extensions and managed devices</td><td><span class="no">Not hidden.</span> Extensions and device-management software can see every page and frame the browser loads.</td></tr>
-        <tr><td>The website itself</td><td><span class="no">Not hidden.</span> It sees your visit normally, and it can tell that it's been put inside a frame.</td></tr>
-      </tbody>
-    </table>
+    </div>
   </div>
 
-  <h2>Why some sites stay blank</h2>
-  <p>
-    Try the ✕ <b>google.com</b> or <b>github.com</b> buttons. The tab opens but the frame shows an error like "refused to connect", or just stays empty.
-    That's on purpose: those sites send a short note with every page saying <b>"don't show me inside anyone else's frame."</b>
-    The note is called <code>X-Frame-Options</code> (or, in its newer form, <code>frame-ancestors</code>), and the browser obeys it.
-  </p>
-  <p>
-    Sites do this to prevent a scam called <b>clickjacking</b>: a bad page shows a real site inside an invisible frame and tricks you into clicking its buttons
-    (like "delete account") while you think you're clicking something harmless. Banks, email, search engines and social networks almost always refuse framing.
-    Simpler sites like Wikipedia and example.com generally allow it.
-  </p>
-  <p>
-    There is no way around this from inside a web page. The launcher also can't tell in advance whether a site will refuse, because browsers deliberately don't let one website
-    read another website's replies. The helper bar in the new tab has an <b>Open normally</b> button for exactly this case.
-  </p>
-
-  <h2 id="will-it-work">Which sites work?</h2>
-  <p>
-    It all comes down to one question: <b>does the site let other pages show it in a frame?</b> Each site decides that for itself,
-    and nothing on this page can change the answer. Here is what I found by checking these sites' actual replies and loading each one in Chrome on 25 September 2026.
-  </p>
-  <div class="card table-scroll">
-    <table>
-      <thead><tr><th>Site</th><th>Result</th></tr></thead>
-      <tbody>
-        <tr><td>Your GitHub Pages sites (MEGABONK, Test Prep, GameHub and the rest)</td><td><span class="yes">Work fully.</span> GitHub Pages never refuses framing. Better still, every site at <code>just-rice.github.io</code>, including this lab, has the same owner, so a site launched from here is treated like it's in a normal tab: same saved progress, same settings, same sign-in.</td></tr>
-        <tr><td>Other people's GitHub Pages sites (<code>someone.github.io</code>)</td><td><span class="yes">Load fine</span>, with <span class="meh">separate saves</span>: see "saved data" below. A few add their own code that jumps out of frames; the "Don't let the site take over the tab" box stops that.</td></tr>
-        <tr><td>chess.com</td><td><span class="no">Refuses.</span> Every chess.com page sends <code>X-Frame-Options: SAMEORIGIN</code> and <code>frame-ancestors 'self'</code>, which both mean "only chess.com itself may frame me". You'll get a "refused to connect" screen. See below for why this can't be worked around.</td></tr>
-        <tr><td>lichess.org (main site)</td><td><span class="no">Refuses</span> (<code>X-Frame-Options: DENY</code>).</td></tr>
-        <tr><td>lichess.org frame pages</td><td><span class="yes">Work.</span> Lichess publishes special pages made for framing: the daily puzzle (<code>lichess.org/training/frame</code>) and live top-rated games (<code>lichess.org/tv/frame</code>).</td></tr>
-        <tr><td>Google, GitHub, Bing, banks, email, social media</td><td><span class="no">Refuse.</span> Almost every site with accounts does.</td></tr>
-      </tbody>
-    </table>
+  <div class="part" id="hides">
+    <h2>What it hides, and what it doesn't</h2>
+    <div class="body">
+      <p>The trick changes what the <b>browser window shows</b>. It doesn't change what travels over the internet.</p>
+      <dl class="rows">
+        <div><dt>Address bar</dt><dd><b>Hidden</b>It says <code>about:blank</code> the whole time.</dd></div>
+        <div><dt>Tab title</dt><dd><b>Up to you</b>A blank tab has no title unless you type one under "Tab title and options".</dd></div>
+        <div><dt>Browser history</dt><dd><b>Mostly hidden</b>The blank tab isn't saved as a visit, and pages in frames usually aren't listed the normal way. Browsers differ, so think "less visible", not "invisible".</dd></div>
+        <div><dt>The network: Wi-Fi owner, school or work filters, internet provider</dt><dd><b>Not hidden at all</b>Your computer still connects to the real site directly. Anyone watching the network sees the same thing either way, and a filter that blocks a site blocks it in the frame too.</dd></div>
+        <div><dt>Browser extensions and managed devices</dt><dd><b>Not hidden</b>They can see every page and frame the browser loads.</dd></div>
+        <div><dt>The website itself</dt><dd><b>Not hidden</b>It sees your visit as usual, and it can tell it's inside a frame.</dd></div>
+      </dl>
+    </div>
   </div>
 
-  <h3>What still works inside the frame</h3>
-  <div class="card table-scroll">
-    <table>
-      <thead><tr><th>Feature</th><th>Inside the about:blank tab</th></tr></thead>
-      <tbody>
-        <tr><td>3D graphics, animation, canvas games</td><td><span class="yes">Work</span> exactly as normal.</td></tr>
-        <tr><td>Keyboard controls</td><td><span class="yes">Work</span> after you click once inside the site, so the frame has the keyboard's attention.</td></tr>
-        <tr><td>Sound and video</td><td><span class="yes">Work.</span> As in any tab, sound usually starts only after your first click.</td></tr>
-        <tr><td>Fullscreen and game controllers</td><td><span class="yes">Work</span>, because the launcher grants the frame those permissions.</td></tr>
-        <tr><td>Mouse capture (games that hide and lock the cursor)</td><td><span class="yes">Works.</span></td></tr>
-        <tr><td>Saved data (progress, settings)</td><td><span class="yes">Your own sites: shared with a normal tab.</span> <span class="meh">Other sites: kept in a separate box.</span> Browsers file a framed site's saved data under the page around it, so another site's saves made here stay here, and its normal-tab saves don't show up here.</td></tr>
-        <tr><td>Logging in</td><td><span class="yes">Your own sites: works.</span> <span class="no">Other sites: usually fails</span>, because browsers block login cookies for sites inside someone else's frame.</td></tr>
-        <tr><td>Links that open a new tab</td><td><span class="meh">Open a normal tab</span> with the real address showing.</td></tr>
-        <tr><td>Tab title</td><td><span class="meh">Your own sites may change it.</span> Because they share an owner with the blank tab, they're allowed to reach out and rename it. Test Prep does this on purpose, replacing whatever you typed in "Tab title" with its own page name. Other sites can't touch it.</td></tr>
-        <tr><td>Reloading</td><td><span class="no">Empties the tab.</span> Reload inside the site instead, or launch again.</td></tr>
-      </tbody>
-    </table>
+  <div class="part">
+    <h2>Reloading wipes it</h2>
+    <div class="body"><p>Press reload in the blank tab and it goes empty. The address really is just <code>about:blank</code>, so there's nothing to load again. Everything you saw was written in by this page, and that doesn't happen by itself twice. If this page is still open, it notices and offers to fill the tab again.</p></div>
+  </div>
+  <div class="part">
+    <h2>It needs a real click</h2>
+    <div class="body"><p>Pop-up blockers only allow tabs that come straight from you clicking something. If yours still blocks it, this page keeps your link and shows you how to allow the tab.</p></div>
+  </div>
+  <div class="part">
+    <h2>The blob version</h2>
+    <div class="body"><p>A blob tab builds the same wrapper page as a temporary file that lives only in your browser's memory, then opens it. Its address looks like <code>blob:https://just-rice.github.io/3f2a…</code>. That address mentions this site, and reloading works as long as this page is still open.</p></div>
+  </div>
+</section>
+
+<!-- ================= WHICH SITES OPEN ================= -->
+<section class="view read" id="sites" aria-labelledby="sites-h">
+  <h1 id="sites-h" tabindex="-1">Which sites open</h1>
+
+  <div class="part" id="will-it-work">
+    <h2>Each site decides for itself</h2>
+    <div class="body">
+      <p>It comes down to one question: does the site let other pages show it in a frame? Nothing on this page can change the answer. These were checked in Chrome on 25 September 2026.</p>
+      <dl class="rows">
+        <div><dt>Your GitHub Pages sites</dt><dd><b>Open fully</b>Every site at <code>just-rice.github.io</code>, this lab included, has the same owner. So a site launched from here acts like it's in a normal tab: same saved progress, same settings, same sign-in.</dd></div>
+        <div><dt>Other people's GitHub Pages sites</dt><dd><b>Open, with separate saves</b>A few add code that jumps out of frames. "Don't let the site take over the tab" stops that.</dd></div>
+        <div><dt>lichess daily puzzle and lichess TV</dt><dd><b>Open</b>Lichess makes these pages for framing: <code>lichess.org/training/frame</code> and <code>lichess.org/tv/frame</code>.</dd></div>
+        <div><dt><s>lichess.org</s></dt><dd><b>Refuses</b>The main site sends <code>X-Frame-Options: DENY</code>.</dd></div>
+        <div><dt><s>chess.com</s></dt><dd><b>Refuses</b>Every page sends <code>X-Frame-Options: SAMEORIGIN</code> and <code>frame-ancestors 'self'</code>. Both mean only chess.com may frame chess.com.</dd></div>
+        <div><dt><s>Google, GitHub, Bing, banks, email, social media</s></dt><dd><b>Refuse</b>Almost every site with accounts does.</dd></div>
+      </dl>
+    </div>
   </div>
 
-  <h3>Why chess.com can't be made to work</h3>
-  <p>
-    The refusal is enforced by <b>your browser</b>, following chess.com's instructions. The browser gets those instructions straight from chess.com,
-    so no code on this page can switch them off.
-  </p>
-  <p>
-    The only way around it is a <b>proxy</b>: a server of your own that fetches chess.com's pages, deletes the "don't frame me" instruction,
-    and passes the rest on. That isn't possible here, and wouldn't work well anyway:
-  </p>
-  <ul>
-    <li>GitHub Pages only hands out files. It can't run a server, so a proxy would need paid or separate hosting.</li>
-    <li>chess.com's live play runs on constant two-way connections, logins and bot checks that a simple proxy breaks. You'd mostly get a broken or blocked page.</li>
-    <li>Passing someone else's site through your own server goes against most sites' terms of use, chess.com's included.</li>
-  </ul>
-  <p>
-    If you want chess inside the launcher, the lichess frame pages above are the supported way. Lichess can also produce frame-ready pages for
-    individual games and studies from its "Share &amp; export" menus.
-  </p>
-
-  <h3>"Don't let the site take over the tab"</h3>
-  <p>
-    Some sites run a little code that checks "am I inside a frame?" and, if so, replaces the whole tab with their real address, which undoes the trick.
-    Ticking this box puts the frame in a <b>sandbox</b>, a set of rules that allows everything a normal site needs except that one move. It's off by default
-    because a few sites misbehave inside a sandbox. It doesn't help with sites that refuse framing outright, like chess.com; that refusal happens before the site's code even runs.
-  </p>
-
-  <h2>Other quirks you'll notice</h2>
-  <h3>Reloading wipes it</h3>
-  <p>
-    Press reload in the blank tab and it goes completely empty. There's nothing to reload: the address really is just <code>about:blank</code>,
-    and everything you saw was written in by this page, which doesn't happen a second time.
-  </p>
-  <h3>It needs a real click</h3>
-  <p>
-    Pop-up blockers only allow new tabs that come straight from you clicking something. That's why the launcher can't open tabs automatically,
-    and if your browser still blocks it, you'll see a message and can allow pop-ups for this page.
-  </p>
-  <h3>The blob: version</h3>
-  <p>
-    The <b>blob: page + frame</b> option builds the same wrapper page as a temporary file that lives only in your browser's memory, then opens it.
-    Its address looks like <code>blob:https://just-rice.github.io/3f2a…</code>. Unlike <code>about:blank</code>, that address mentions this site, and
-    reloading the tab works as long as this page is still open. It's a useful comparison for seeing what the address bar does and doesn't reveal.
-  </p>
-
-  <h2>Experiment: look inside a blank tab</h2>
-  <p>
-    This button opens an empty <code>about:blank</code> tab, then reads some facts about it from here and prints them below (and inside the new tab).
-    It shows the "belongs to its opener" rule in action.
-  </p>
-  <div class="card">
-    <button type="button" class="primary" id="inspectBtn">Open and inspect a blank tab</button>
-    <div class="inspect-out" id="inspectOut" aria-live="polite"></div>
+  <div class="part">
+    <h2>Why a site would refuse</h2>
+    <div class="body">
+      <p>To stop a scam called <b>clickjacking</b>. A bad page shows a real site inside an invisible frame, then tricks you into pressing its buttons, like "delete account", while you think you're pressing something harmless.</p>
+      <p>So the site sends a short note with every page: don't show me inside anyone else's frame. The note is called <code>X-Frame-Options</code>, or <code>frame-ancestors</code> in its newer form, and the browser obeys it. You get "refused to connect", or an empty tab.</p>
+      <p>This page can't tell in advance whether a site will refuse, because browsers don't let one website read another's replies. It only knows the few listed here. For anything else, the helper bar in the new tab has an <b>Open it normally</b> link.</p>
+    </div>
   </div>
 
-  <footer>
-    Made for personal experimenting. Everything runs in your browser; this page has no server and sends your links nowhere. Recent links are kept only in this browser's local storage.
-  </footer>
-</div>
+  <div class="part">
+    <h2>What works inside the tab</h2>
+    <div class="body">
+      <dl class="rows">
+        <div><dt>3D graphics, animation, canvas games</dt><dd><b>Work</b>Exactly as normal.</dd></div>
+        <div><dt>Keyboard controls</dt><dd><b>Work</b>Click once inside the site first, so it has the keyboard's attention.</dd></div>
+        <div><dt>Sound and video</dt><dd><b>Work</b>As in any tab, sound usually starts after your first click.</dd></div>
+        <div><dt>Fullscreen and game controllers</dt><dd><b>Work</b>The launcher grants the frame those permissions.</dd></div>
+        <div><dt>Mouse capture, for games that lock the cursor</dt><dd><b>Works</b></dd></div>
+        <div><dt>Saved progress and settings</dt><dd><b>Shared for your own sites, separate for others</b>Browsers file a framed site's data under the page around it. Another site's saves made here stay here, and its normal-tab saves don't show up here.</dd></div>
+        <div><dt>Logging in</dt><dd><b>Works on your own sites, usually fails on others</b>Browsers block login cookies for sites inside someone else's frame.</dd></div>
+        <div><dt>Links that open a new tab</dt><dd><b>Open a normal tab</b>The real address shows there.</dd></div>
+        <div><dt>Tab title</dt><dd><b>Your own sites may change it</b>They share an owner with the blank tab, so they can rename it. Test Prep does this on purpose. Other sites can't.</dd></div>
+        <div><dt>Reloading</dt><dd><b>Empties the tab</b>Reload inside the site instead, or launch again.</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <div class="part">
+    <h2>Why chess.com can't be made to work</h2>
+    <div class="body">
+      <p>Your browser enforces the refusal, and it gets the instruction straight from chess.com. No code here can switch it off.</p>
+      <p>The only way around it is a <b>proxy</b>: your own server that fetches chess.com's pages, deletes the instruction, and passes the rest on. That isn't possible here, and wouldn't work well anyway:</p>
+      <ul>
+        <li>GitHub Pages only hands out files. It can't run a server.</li>
+        <li>Live play needs constant two-way connections, logins and bot checks that a simple proxy breaks.</li>
+        <li>Passing someone else's site through your own server goes against most sites' terms, chess.com's included.</li>
+      </ul>
+      <p>For chess, use the lichess pages. Lichess can also make frame-ready pages for single games and studies from its "Share &amp; export" menus.</p>
+    </div>
+  </div>
+
+  <div class="part" id="stay">
+    <h2>"Don't let the site take over the tab"</h2>
+    <div class="body">
+      <p>Some sites check whether they're inside a frame and, if so, replace the whole tab with their real address. That undoes the trick. This option puts the frame in a <b>sandbox</b>, a set of rules that allows everything a normal site needs except that one move.</p>
+      <p>It's off by default because a few sites misbehave in a sandbox. It doesn't help with sites that refuse outright, since that happens before their code even runs.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LOOK INSIDE ================= -->
+<section class="view read" id="inside" aria-labelledby="inside-h">
+  <h1 id="inside-h" tabindex="-1">Look inside a blank tab</h1>
+  <div class="part">
+    <h2>See who it belongs to</h2>
+    <div class="body">
+      <p>This opens an empty <code>about:blank</code> tab, reads some facts about it from here, and writes the same report into the new tab. That only works because the tab belongs to this page.</p>
+      <div><button type="button" class="solid" id="inspectBtn">Open one and look</button></div>
+      <div id="inspectOut" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>Everything runs in your browser. This page has no server and sends your links nowhere.</footer>
 
 <script>
 (function () {
   "use strict";
 
   var $ = function (id) { return document.getElementById(id); };
-  var statusEl = $("status");
+  var root = document.documentElement;
+  var urlEl = $("url"), barEl = $("bar"), statusEl = $("status");
   var RECENT_KEY = "aboutBlankLab.recent";
 
   // ---------- theme ----------
-  function readPref(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
   function writePref(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
-
-  var savedTheme = readPref("aboutBlankLab.theme");
-  if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+  var darkQuery = matchMedia("(prefers-color-scheme: dark)");
+  function isDark() { var t = root.getAttribute("data-theme"); return t ? t === "dark" : darkQuery.matches; }
+  function labelTheme() {
+    var next = isDark() ? "Light" : "Dark";
+    $("themeToggle").textContent = next;
+    $("themeToggle").setAttribute("aria-label", next + " theme");
+  }
   $("themeToggle").addEventListener("click", function () {
-    var root = document.documentElement;
-    var current = root.getAttribute("data-theme") ||
-      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-    var next = current === "dark" ? "light" : "dark";
+    var next = isDark() ? "light" : "dark";
     root.setAttribute("data-theme", next);
     writePref("aboutBlankLab.theme", next);
+    labelTheme();
   });
+  darkQuery.addEventListener("change", labelTheme);
+  labelTheme();
+
+  // ---------- views ----------
+  // Each page is a section of this one file, so a blob: tab keeps working while you read the others.
+  var TITLES = { how: "How it works", sites: "Which sites open", inside: "Look inside a blank tab", launched: "Launched", stopped: "That didn't open" };
+  var last = null; // the launch that the "launched" and "stopped" views describe
+
+  function show(moveFocus) {
+    var id = location.hash.slice(1);
+    var target = id && document.getElementById(id);
+    var view = target && target.closest(".view");
+    if (!view || (view.id === "launched" || view.id === "stopped") && (!last || last.view !== view.id)) { view = $("home"); target = view; }
+    root.setAttribute("data-view", view.id);
+    document.title = TITLES[view.id] ? TITLES[view.id] + " | About:Blank Lab" : "About:Blank Lab";
+    document.querySelectorAll(".top nav a").forEach(function (a) {
+      if (a.hash === "#" + view.id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    if (view.id === "home") drawLines();
+    if (moveFocus) {
+      var h = view.querySelector("h1");
+      if (h) h.focus({ preventScroll: true });
+    }
+    if (target === view) window.scrollTo(0, 0); else target.scrollIntoView();
+  }
+  function go(id) {
+    if (location.hash === "#" + id) show(true); else location.hash = id;
+  }
+  window.addEventListener("hashchange", function () { show(true); });
 
   // ---------- helpers ----------
-  function setStatus(msg, kind) {
+  // Say what just happened, with one button to fix it or take it back.
+  function setStatus(msg, label, action) {
+    // It takes the place of the mode note, so the page never jumps. Unhide first, or screen readers miss it.
+    $("statusRow").hidden = !msg;
+    $("modeNote").hidden = !!msg;
     statusEl.textContent = msg;
-    statusEl.className = "status" + (kind ? " " + kind : "");
+    var btn = $("statusAct");
+    btn.hidden = !label;
+    btn.textContent = label || "";
+    btn.onclick = action || null;
   }
 
   // Turn whatever was typed into a full web address, or null if it isn't one.
@@ -548,10 +588,24 @@ tab.document.body.appendChild(frame);</pre>
     return u.href;
   }
 
+  // The short form shown in the big line: no https://, no trailing slash. Typing it back gives the same address.
+  function shortUrl(url) { return url.replace(/^https:\/\//, "").replace(/^([^\/?#]+)\/$/, "$1"); }
+  function hostOf(url) { return new URL(url).host.replace(/^www\./, ""); }
+
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
+  }
+
+  // Sites known to refuse framing (see "Which sites open"). Anything else can only be found out by trying.
+  function refusal(url) {
+    var u = new URL(url), h = u.hostname.replace(/^www\./, "");
+    if (h === "chess.com") return { name: "Chess.com", tv: true, why: "It tells your browser that only chess.com may show chess.com inside a page. That stops a scam called clickjacking, so it's a good rule. Nothing here can switch it off." };
+    if (h === "lichess.org" && !/\/(frame|embed)(\/|$)/.test(u.pathname)) return { name: "Lichess", tv: true, why: "The main site tells every browser not to show it inside another page. Its daily puzzle and TV pages are made for this, though, so those open fine." };
+    var names = { "google.com": "Google", "github.com": "GitHub", "bing.com": "Bing" };
+    if (names[h] && !/\/embed(\/|$)/.test(u.pathname)) return { name: names[h], why: "It tells every browser not to show it inside another page. That stops a scam called clickjacking, so it's a good rule. Nothing here can switch it off." };
+    return null;
   }
 
   // Browser features the framed site may use. Frames get none of these unless the outer page lists them.
@@ -564,13 +618,13 @@ tab.document.body.appendChild(frame);</pre>
   function wrapperHtml(url, title, showBar, noEscape) {
     var safeUrl = escapeHtml(url);
     var bar = showBar ?
-      '<div id="abl-bar" style="position:fixed;top:8px;right:8px;z-index:2;display:flex;gap:6px;align-items:center;' +
-        'font:14px/1.2 system-ui,sans-serif;background:rgba(20,22,32,.88);color:#fff;padding:0 0 0 10px;border-radius:8px;' +
-        'box-shadow:0 2px 10px rgba(0,0,0,.25);max-width:calc(100vw - 16px)">' +
-        '<span style="opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40vw" title="' + safeUrl + '">' + safeUrl + '</span>' +
-        '<a href="' + safeUrl + '" target="_blank" rel="noopener" style="color:#9fb0ff;white-space:nowrap">Open normally</a>' +
+      '<div id="abl-bar" style="position:fixed;top:8px;right:8px;z-index:2;display:flex;gap:14px;align-items:center;' +
+        'font:14px/1.2 system-ui,sans-serif;background:#fff;color:#111;padding:0 0 0 14px;border:1px solid #111;' +
+        'max-width:calc(100vw - 16px);box-sizing:border-box">' +
+        '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40vw" title="' + safeUrl + '">' + safeUrl + '</span>' +
+        '<a href="' + safeUrl + '" target="_blank" rel="noopener" style="color:#00e;white-space:nowrap;line-height:44px">Open it normally</a>' +
         '<button type="button" onclick="document.getElementById(\'abl-bar\').remove()" ' +
-          'style="all:unset;cursor:pointer;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;opacity:.8" aria-label="Hide this bar">✕</button>' +
+          'style="all:unset;cursor:pointer;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center" aria-label="Hide this bar">✕</button>' +
       '</div>' : "";
     return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1">' +
@@ -580,6 +634,54 @@ tab.document.body.appendChild(frame);</pre>
       '<iframe src="' + safeUrl + '" allow="' + FRAME_ALLOW + '" allowfullscreen' +
         (noEscape ? ' sandbox="' + NO_ESCAPE_SANDBOX + '"' : '') + '></iframe>' + bar +
       '</body></html>';
+  }
+
+  // ---------- the two big lines ----------
+  var ORIGIN = /^http/.test(location.origin) ? location.origin : "https://just-rice.github.io";
+  var NOTES = {
+    blank: "Opens an empty tab, then puts the site inside it.",
+    blob: "Same idea, but the tab gets a made-up address that mentions this page.",
+    normal: "Opens the site the ordinary way, for comparison."
+  };
+  var pen = document.createElement("canvas").getContext("2d");
+
+  function currentMode() {
+    var checked = document.querySelector('input[name="mode"]:checked');
+    return checked ? checked.value : "blank";
+  }
+  function barText(url) {
+    var mode = currentMode();
+    if (mode === "blob") return "blob:" + ORIGIN + "/3f2a…";
+    if (mode === "normal") return url ? shortUrl(url) : urlEl.placeholder;
+    return "about:blank";
+  }
+  // Shrink the type until the text fits on its line.
+  function fit(el, text, max) {
+    pen.font = "500 100px Geist, system-ui, sans-serif";
+    var em = pen.measureText(text).width / 100 - .045 * text.length + .1;
+    el.style.fontSize = Math.max(20, Math.min(max, el.clientWidth / em)) + "px";
+  }
+  function drawLines() {
+    var max = Math.max(44, Math.min(104, innerWidth * .16, innerHeight * .13));
+    root.style.setProperty("--line-max", max + "px");
+    var url = normalizeUrl(urlEl.value);
+    var bar = barText(url);
+    barEl.textContent = bar;
+    fit(barEl, bar, max);
+    fit(urlEl, urlEl.value || urlEl.placeholder, max);
+    $("modeNote").textContent = NOTES[currentMode()];
+  }
+  urlEl.addEventListener("input", function () { setStatus(""); drawLines(); });
+  document.querySelectorAll('input[name="mode"]').forEach(function (r) { r.addEventListener("change", drawLines); });
+  window.addEventListener("resize", function () { if (root.getAttribute("data-view") === "home") drawLines(); });
+  if (document.fonts) {
+    document.fonts.load("500 100px Geist").then(drawLines, function () {});
+  }
+
+  function setUrl(url) {
+    urlEl.value = shortUrl(url);
+    urlEl.setAttribute("data-url", url);
+    drawLines();
   }
 
   // ---------- recent links ----------
@@ -596,95 +698,306 @@ tab.document.body.appendChild(frame);</pre>
   }
   function renderRecent() {
     var list = loadRecent();
-    $("recentWrap").hidden = list.length === 0;
+    $("recentNone").hidden = list.length > 0;
+    $("clearRecent").hidden = list.length === 0;
     var ul = $("recentList");
     ul.textContent = "";
     list.forEach(function (url) {
       var li = document.createElement("li");
-      var go = document.createElement("button");
-      go.type = "button"; go.className = "link"; go.textContent = url; go.title = "Launch " + url;
-      go.addEventListener("click", function () { $("url").value = url; launch(url); });
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "text-btn link"; btn.textContent = shortUrl(url); btn.title = "Launch " + url;
+      btn.addEventListener("click", function () { pick(url); });
       var x = document.createElement("button");
-      x.type = "button"; x.className = "x"; x.textContent = "✕"; x.setAttribute("aria-label", "Remove " + url);
+      x.type = "button"; x.className = "text-btn x"; x.textContent = "✕"; x.setAttribute("aria-label", "Remove " + url);
       x.addEventListener("click", function () {
-        saveRecent(loadRecent().filter(function (u) { return u !== url; }));
-        renderRecent();
+        dropRecent(loadRecent().filter(function (u) { return u !== url; }), "Removed " + shortUrl(url) + ".");
       });
-      li.appendChild(go); li.appendChild(x); ul.appendChild(li);
+      li.appendChild(btn); li.appendChild(x); ul.appendChild(li);
     });
   }
-  $("clearRecent").addEventListener("click", function () { saveRecent([]); renderRecent(); });
+  function dropRecent(rest, said) {
+    var before = loadRecent();
+    saveRecent(rest);
+    renderRecent();
+    setStatus(said, "Undo", function () { saveRecent(before); renderRecent(); setStatus("Put back."); });
+    $("statusAct").focus();
+  }
+  $("clearRecent").addEventListener("click", function () { dropRecent([], "Cleared your recent links."); });
 
   // ---------- launching ----------
-  function currentMode() {
-    var checked = document.querySelector('input[name="mode"]:checked');
-    return checked ? checked.value : "blank";
-  }
-
-  function launch(url) {
+  // Known refusals get an answer straight away. "Try it anyway" passes force, to see a refusal for yourself.
+  function launch(url, force) {
     var mode = currentMode();
-    var title = $("tabTitle").value;
-    var showBar = $("helperBar").checked;
-    var noEscape = $("noEscape").checked;
+    var no = refusal(url);
+    setStatus("");
 
+    if (navigator.onLine === false && !force && !/^(localhost|127\.|\[::1\])/.test(new URL(url).host)) {
+      stop({ kind: "offline", url: url, title: "You're offline.", why: hostOf(url) + " can't load until you're connected again. Your link is safe here, and this page will tell you when you're back.", force: true });
+      return;
+    }
+    if (no && mode !== "normal" && !force) {
+      stop({ kind: "refused", url: url, title: no.name + " said no.", why: no.why, normal: true, tv: no.tv, force: true });
+      return;
+    }
+
+    var html = wrapperHtml(url, $("tabTitle").value, $("helperBar").checked, $("noEscape").checked);
+    var tab = null;
     if (mode === "normal") {
       // noopener: the new tab gets no link back to this page, which is the safe default.
       window.open(url, "_blank", "noopener");
-      setStatus("Opened normally. Look at its address bar and compare.", "ok");
-      addRecent(url);
-      return;
-    }
-
-    if (mode === "blob") {
-      var blob = new Blob([wrapperHtml(url, title, showBar, noEscape)], { type: "text/html" });
-      var blobUrl = URL.createObjectURL(blob);
-      var bt = window.open(blobUrl, "_blank");
-      if (!bt) { URL.revokeObjectURL(blobUrl); popupBlocked(); return; }
+    } else if (mode === "blob") {
+      var blobUrl = URL.createObjectURL(new Blob([html], { type: "text/html" }));
       // Keep the blob alive while this page is open so reloading that tab still works.
-      setStatus("Opened as a blob: page. Its address bar shows a blob: link that mentions this site.", "ok");
-      addRecent(url);
+      tab = window.open(blobUrl, "_blank");
+      if (!tab) URL.revokeObjectURL(blobUrl);
+    } else {
+      tab = window.open("about:blank", "_blank");
+      if (tab) fillTab(tab, html);
+    }
+    if (!tab && mode !== "normal") {
+      blocked(url, function () { launch(url, force); });
       return;
     }
-
-    var tab = window.open("about:blank", "_blank");
-    if (!tab) { popupBlocked(); return; }
-    try {
-      tab.document.open();
-      tab.document.write(wrapperHtml(url, title, showBar, noEscape));
-      tab.document.close();
-    } catch (e) {
-      setStatus("The tab opened, but this page couldn't write into it (" + e.message + ").", "bad");
-      return;
-    }
-    setStatus("Launched in an about:blank tab. If it stays blank, that site refuses to be framed; use “Open normally” there.", "ok");
     addRecent(url);
+    showLaunched(url, mode, no);
+    watchTab(tab, url, mode, html);
   }
 
-  function popupBlocked() {
-    setStatus("Your browser blocked the new tab. Allow pop-ups for this page (usually an icon at the right of the address bar), then try again.", "bad");
+  function fillTab(tab, html) {
+    tab.document.open();
+    tab.document.write(html);
+    tab.document.close();
+  }
+
+  // ---------- dead ends ----------
+  function stop(o) {
+    last = { view: "stopped", url: o.url, kind: o.kind, retry: o.retry };
+    $("stopHost").textContent = o.url ? hostOf(o.url) : "about:blank";
+    $("stopped-h").textContent = o.title;
+    $("stopWhy").textContent = o.why;
+    $("stopRetry").hidden = !o.retry;
+    $("stopRetry").textContent = "Try again";
+    $("stopNormal").hidden = !o.normal;
+    $("stopNormal").className = o.retry ? "plain" : "solid";
+    if (o.url) $("stopNormal").href = o.url;
+    $("stopTv").hidden = !o.tv;
+    $("stopForce").hidden = !o.force;
+    go("stopped");
+  }
+  function blocked(url, retry) {
+    stop({ kind: "blocked", url: url, title: "Your browser said no.", retry: retry, normal: !!url,
+      why: "It took the new tab for a pop-up and blocked it. Look for a small icon at the right end of the address bar, or a message at the edge of the window, and allow pop-ups for this page. Then try again." + (url ? " Your link is still here." : "") });
+  }
+  window.addEventListener("online", function () {
+    if (root.getAttribute("data-view") !== "stopped" || last.kind !== "offline") return;
+    var url = last.url;
+    last.retry = function () { launch(url); };
+    $("stopped-h").textContent = "You're back online.";
+    $("stopWhy").textContent = hostOf(url) + " is ready when you are.";
+    $("stopRetry").textContent = "Launch it";
+    $("stopRetry").hidden = false;
+    $("stopForce").hidden = true;
+  });
+  $("stopRetry").addEventListener("click", function () { last.retry(); });
+  $("stopForce").addEventListener("click", function () { launch(last.url, true); });
+  $("stopTv").addEventListener("click", function () { pick("https://lichess.org/tv/frame"); });
+
+  // ---------- keeping an eye on the tab ----------
+  // The tab belongs to this page, so this page can tell when it was closed, reloaded empty, or
+  // taken over by the site, and offer the way back.
+  var watching = 0;
+  function tabState(tab) {
+    if (tab.closed) return "closed";
+    try {
+      if (tab.document.readyState === "loading" || tab.document.querySelector("iframe")) return "open";
+      return tab.location.href === "about:blank" ? "empty" : "taken";
+    } catch (e) { return "taken"; }
+  }
+  function watchTab(tab, url, mode, html) {
+    clearInterval(watching);
+    $("tabState").hidden = !tab;
+    if (!tab) return;
+    var was = "", host = hostOf(url);
+    function check() {
+      var now = tabState(tab);
+      if (now === was) return;
+      was = now;
+      if (now === "closed") clearInterval(watching);
+      $("tabSays").textContent = {
+        open: "Your tab is open.",
+        closed: "That tab is closed now.",
+        empty: "That tab was reloaded, so it's empty.",
+        taken: host + " took over the tab."
+      }[now];
+      $("tabMain").textContent = { open: "Go to it", closed: "Launch it again", empty: "Fill it again", taken: "Relaunch and hold it in place" }[now];
+      $("tabClose").hidden = now === "closed";
+      $("tabMain").onclick = {
+        open: function () { tab.focus(); },
+        closed: function () { launch(url, true); },
+        empty: function () { fillTab(tab, html); check(); tab.focus(); },
+        taken: function () { $("noEscape").checked = true; tab.close(); launch(url, true); }
+      }[now];
+    }
+    $("tabClose").onclick = function () { tab.close(); setTimeout(check, 100); };
+    watching = setInterval(check, 700);
+    check();
+  }
+
+  function pick(url) { setUrl(url); launch(url); }
+
+  function explainBad(typed) {
+    var no = "That doesn't look like a web address. ";
+    if (!typed) setStatus("Put in a link first, or pick one from the lists below.");
+    else if (/^[\w-]+$/.test(typed)) setStatus(no + "It's missing its ending.", "Use " + typed + ".com", function () { setUrl("https://" + typed.toLowerCase() + ".com/"); setStatus(""); urlEl.focus(); });
+    else if (/\s/.test(typed)) setStatus(no + "Links don't have spaces in them.");
+    else if (/^[a-z][a-z0-9+.\-]*:/i.test(typed)) setStatus(no + "Only http and https links open in a tab.");
+    else setStatus(no + "Try something like example.com");
   }
 
   $("launchForm").addEventListener("submit", function (e) {
     e.preventDefault();
-    var url = normalizeUrl($("url").value);
-    if (!url) { setStatus("That doesn't look like a web address. Try something like example.com", "warn"); $("url").focus(); return; }
-    $("url").value = url;
+    var url = normalizeUrl(urlEl.value);
+    if (!url) {
+      urlEl.removeAttribute("data-url");
+      explainBad(urlEl.value.trim());
+      urlEl.focus();
+      return;
+    }
+    setUrl(url);
     launch(url);
   });
 
-  Array.prototype.forEach.call(document.querySelectorAll(".presets .chip"), function (btn) {
-    btn.addEventListener("click", function () {
-      var url = btn.getAttribute("data-url");
-      $("url").value = url;
-      launch(url);
-    });
+  var listed = {};
+  document.querySelectorAll(".lists [data-url]").forEach(function (btn) {
+    var url = btn.getAttribute("data-url");
+    if (btn.closest(".yes")) listed[normalizeUrl(url)] = btn.textContent;
+    btn.addEventListener("click", function () { pick(normalizeUrl(url)); });
   });
+
+  // ---------- after launch: the page peels back ----------
+  function showLaunched(url, mode, no) {
+    var host = hostOf(url);
+    last = { view: "launched", url: url };
+    $("launched-h").textContent = mode === "blob" ? "blob:" : mode === "normal" ? host : "about:blank";
+
+    var lead = $("leadText"), name = document.createElement("b");
+    // Sites on github.io share one address, so call those by name.
+    var called = listed[url] && host.slice(-10) === ".github.io" ? listed[url] : host;
+    name.textContent = called;
+    lead.textContent = "";
+    if (mode === "normal") lead.append("Nothing to peel back. The bar says ", name, " because that's where you are.");
+    else if (mode === "blob") lead.append("The bar shows a made-up address. ", name, " is right underneath.");
+    else lead.append("That's all the bar says. ", name, " is right underneath.");
+
+    $("whyText").textContent = {
+      blank: "This page opened an empty tab, put one frame in it, and pointed the frame at " + called + ". The bar only reads the outer page.",
+      blob: "This page built a small file in your browser's memory, opened it, and put " + called + " in a frame inside. The address mentions this site, because this site made it.",
+      normal: "This is how links usually open. Launch the same link in a blank tab and compare the two."
+    }[mode];
+    $("seenText").textContent = {
+      blank: "Your Wi-Fi still sees " + host + ". Reload the tab and it goes empty.",
+      blob: "Your Wi-Fi still sees " + host + ". Reloading works while this page stays open.",
+      normal: "Your Wi-Fi sees " + host + " either way."
+    }[mode];
+    var stuck = mode === "normal" || listed[url] ? "" :
+      no ? "You'll find an error or an empty page over there. That's " + no.name + " refusing." :
+      "Is the tab still empty? Then " + host + " refuses to be shown inside other pages. Open it normally instead.";
+    $("stuckText").textContent = stuck;
+    $("stuckText").hidden = !stuck;
+    $("launchedNormal").href = url;
+    $("launchedNormal").hidden = mode === "normal";
+
+    var peel = $("peel");
+    peel.style.display = mode === "normal" ? "none" : "";
+    if (mode !== "normal") { drawUnder(called); startPeel(); }
+    go("launched");
+  }
+
+  var SVG = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs, parent) {
+    var el = document.createElementNS(SVG, tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  for (var w = 6; w < 78; w += 6) svg("path", { d: "M470 800C610 690 730 530 812 290C970 286 1130 250 1280 170", "stroke-width": w }, $("cast"));
+
+  // What shows under the page: a chess game for lichess, otherwise the site's name on link blue.
+  var PIECES = {
+    p: "M50 22a13 13 0 0 1 8 23c6 5 4 14 12 25H30c8-11 6-20 12-25a13 13 0 0 1 8-23zM24 74h52v9H24z",
+    r: "M28 20h11v8h7v-8h8v8h7v-8h11v20l-8 6 3 24H33l3-24-8-6zM24 74h52v9H24z",
+    b: "M50 16c5 5 16 14 16 26 0 8-5 12-8 15l5 13H37l5-13c-3-3-8-7-8-15 0-12 11-21 16-26zM24 74h52v9H24z",
+    q: "M50 14l9 24 15-16-7 48H33l-7-48 15 16zM24 74h52v9H24z",
+    k: "M46 10h8v8h8v8h-8v7c16-6 26 4 20 17-3 7-7 12-8 20H34c-1-8-5-13-8-20-6-13 4-23 20-17v-7h-8v-8h8zM24 74h52v9H24z"
+  };
+  var GAME = ["r...k..r", "pp...ppp", "..p.b...", "...q....", "...P....", "..P.BQ..", "PP...PPP", "R...K..R"];
+  function drawUnder(host) {
+    var g = $("under");
+    g.textContent = "";
+    if (host === "lichess.org") {
+      var c = 105, x0 = 440, y0 = -40;
+      svg("rect", { x: x0, y: y0, width: 8 * c, height: 8 * c, fill: "#dfe6f2" }, g);
+      GAME.forEach(function (row, j) {
+        row.split("").forEach(function (ch, i) {
+          var x = x0 + i * c, y = y0 + j * c;
+          var moved = i === 5 && j === 5 || i === 3 && j === 7;
+          if (moved || (i + j) % 2) svg("rect", { x: x, y: y, width: c, height: c, fill: moved ? "#e8cf85" : "#6d86b8" }, g);
+          if (ch === ".") return;
+          var white = ch !== ch.toLowerCase();
+          svg("path", { d: PIECES[ch.toLowerCase()], transform: "translate(" + x + " " + y + ") scale(" + c / 100 + ")",
+            fill: white ? "#fff" : "#1d1d1f", stroke: "#1d1d1f", "stroke-width": 3, "stroke-linejoin": "round" }, g);
+        });
+      });
+      return;
+    }
+    svg("rect", { width: 1280, height: 800, fill: "#0000ee" }, g);
+    var line = host;
+    while (line.length < 60) line += "   " + host;
+    for (var i = 0; i < 8; i++) {
+      var t = svg("text", { x: 1262 + (i % 2) * 150, y: 790 - i * 104, "text-anchor": "end", fill: "#fff",
+        "font-family": "Geist, system-ui, sans-serif", "font-weight": 500, "font-size": 96, "letter-spacing": "-4", "xml:space": "preserve" }, g);
+      t.textContent = line;
+    }
+  }
+
+  // The curl grows out of the bottom right corner, overshoots a little and settles, like paper.
+  var calm = matchMedia("(prefers-reduced-motion: reduce)");
+  var frameId = 0;
+  function setPeel(t) {
+    var tr = "translate(1280 800) scale(" + t + ") translate(-1280 -800)";
+    ["holePath", "shadePath", "flap"].forEach(function (id) { $(id).setAttribute("transform", tr); });
+  }
+  function runPeel() {
+    cancelAnimationFrame(frameId);
+    var start = null;
+    frameId = requestAnimationFrame(function step(now) {
+      if (start === null) start = now;
+      var p = Math.min(1, (now - start) / 900), q = p - 1;
+      setPeel(.18 + .82 * (1 + 2.1 * q * q * q + 1.1 * q * q));
+      if (p < 1) frameId = requestAnimationFrame(step);
+    });
+  }
+  function startPeel() {
+    cancelAnimationFrame(frameId);
+    if (calm.matches) { setPeel(1); return; }
+    setPeel(.18);
+    // The new tab covers this page, so hold the peel until you come back to it.
+    var timer = setTimeout(function () { if (!document.hidden) begin(); }, 700);
+    function begin() {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", seen);
+      runPeel();
+    }
+    function seen() { if (!document.hidden) begin(); }
+    document.addEventListener("visibilitychange", seen);
+  }
 
   // ---------- inspector experiment ----------
   $("inspectBtn").addEventListener("click", function () {
     var out = $("inspectOut");
+    out.textContent = "";
     var tab = window.open("about:blank", "_blank");
-    if (!tab) { out.textContent = "Pop-up blocked. Allow pop-ups for this page and try again."; out.classList.add("show"); return; }
+    if (!tab) { blocked("", function () { go("inside"); $("inspectBtn").click(); }); return; }
 
     var facts = [];
     function fact(label, fn) {
@@ -694,15 +1007,20 @@ tab.document.body.appendChild(frame);</pre>
     }
     fact("Address of the new tab", function () { return tab.location.href; });
     fact("Which site it belongs to (its origin)", function () { return tab.origin; });
-    fact("Which site THIS page belongs to", function () { return window.origin; });
+    fact("Which site this page belongs to", function () { return window.origin; });
     fact("Same owner, so we can write into it?", function () { return tab.origin === window.origin ? "yes" : "no"; });
     fact("Does it know who opened it? (window.opener)", function () { return tab.opener === window ? "yes, this page" : "no"; });
     fact("Pages in its back/forward history", function () { return tab.history.length; });
     fact("Anything in it yet? (text length)", function () { return tab.document.body ? tab.document.body.innerText.length : 0; });
 
-    var text = facts.map(function (f) { return f[0] + ":\n  " + f[1]; }).join("\n\n");
-    out.textContent = text + "\n\nNow look at the new tab: this page just wrote the same report into it, which only works because the tab belongs to this page.";
-    out.classList.add("show");
+    var dl = document.createElement("dl");
+    dl.className = "rows";
+    facts.forEach(function (f) {
+      var row = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd"), b = document.createElement("b");
+      dt.textContent = f[0]; b.textContent = f[1]; b.style.overflowWrap = "anywhere";
+      dd.appendChild(b); row.appendChild(dt); row.appendChild(dd); dl.appendChild(row);
+    });
+    out.appendChild(dl);
 
     try {
       var d = tab.document;
@@ -712,18 +1030,22 @@ tab.document.body.appendChild(frame);</pre>
       vp.name = "viewport"; vp.content = "width=device-width,initial-scale=1";
       d.head.appendChild(vp);
       var rows = facts.map(function (f) {
-        return '<tr><td style="padding:6px 10px;color:#666">' + escapeHtml(f[0]) + '</td><td style="padding:6px 10px;overflow-wrap:anywhere"><code>' + escapeHtml(f[1]) + '</code></td></tr>';
+        return '<div style="border-top:1px solid #d9d9d9;padding:12px 0"><dt style="color:#666">' + escapeHtml(f[0]) +
+          '</dt><dd style="margin:0;font-weight:600;overflow-wrap:anywhere">' + escapeHtml(f[1]) + '</dd></div>';
       }).join("");
+      d.body.style.cssText = "margin:0;background:#fff;color:#111";
       d.body.innerHTML =
-        '<div style="font:15px/1.5 system-ui,sans-serif;max-width:680px;margin:40px auto;padding:0 16px">' +
-        '<h1 style="font-size:22px">This text was written by the page that opened me</h1>' +
-        '<p>My address bar says <code>about:blank</code>, but I belong to <code>' + escapeHtml(window.origin) + '</code>, so that page could fill me in.</p>' +
-        '<table style="border-collapse:collapse">' + rows + '</table>' +
-        '<p style="color:#666">Try reloading this tab: it will go completely empty, because there is nothing at about:blank to reload.</p></div>';
+        '<div style="font:17px/1.5 system-ui,sans-serif;max-width:680px;margin:0 auto;padding:56px 20px">' +
+        '<h1 style="font-size:44px;line-height:1.05;letter-spacing:-.04em;font-weight:500;margin:0 0 20px">The page that opened me wrote this</h1>' +
+        '<p>My address bar says about:blank, but I belong to <b style="overflow-wrap:anywhere">' + escapeHtml(window.origin) + '</b>, so that page could fill me in.</p>' +
+        '<dl style="margin:28px 0">' + rows + '</dl>' +
+        '<p>Try reloading this tab. It goes completely empty, because there is nothing at about:blank to reload.</p></div>';
     } catch (e) { /* the report above still shows on the main page */ }
   });
 
   renderRecent();
+  drawLines();
+  show(false);
 })();
 </script>
 </body>

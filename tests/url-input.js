@@ -1,6 +1,6 @@
 // Checks how the launcher turns typed text into a web address.
-// window.open is stubbed, so no tabs open; the test reads the normalized value
-// the launcher writes back into the box, or the warning it shows.
+// window.open is stubbed, so no tabs open; the test reads the full address the launcher
+// stores on the box (the box itself shows a shorter form), or the warning it shows.
 //
 // Run from the repo root (needs Playwright with Chromium installed):
 //   node tests/url-input.js            # serves this folder on a local port
@@ -54,11 +54,12 @@ function serve() {
   let failed = 0;
 
   for (const [input, expected] of CASES) {
+    await page.evaluate(function () { location.hash = "home"; });
     await page.fill("#url", input);
     await page.click("#launchForm button[type=submit]");
     const status = await page.textContent("#status");
     const rejected = status.indexOf("doesn't look like a web address") !== -1;
-    const got = rejected ? REJECT : await page.inputValue("#url");
+    const got = rejected ? REJECT : await page.getAttribute("#url", "data-url");
     const ok = got === expected;
     if (!ok) failed++;
     console.log((ok ? "ok   " : "FAIL ") + JSON.stringify(input) + " -> " + (got === REJECT ? "rejected" : got) +
